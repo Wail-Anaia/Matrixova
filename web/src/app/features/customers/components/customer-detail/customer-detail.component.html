@@ -1,0 +1,189 @@
+<div class="customer-360-page">
+  <!-- Back Button & Breadcrumb -->
+  <div class="breadcrumb-bar">
+    <button type="button" class="btn-back" (click)="goBack()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+      <span>Back to Directory</span>
+    </button>
+  </div>
+
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="loading-wrap">
+    <div class="spinner-large"></div>
+    <p>Loading Member 360 Profile...</p>
+  </div>
+
+  <!-- Error State -->
+  <div *ngIf="!isLoading && errorMessage" class="alert-error">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span>{{ errorMessage }}</span>
+    <button class="btn-retry" (click)="loadCustomer360()">Retry</button>
+  </div>
+
+  <!-- Customer 360 Profile Content -->
+  <div *ngIf="!isLoading && customer360" class="profile-container">
+    <!-- Hero Profile Card -->
+    <div class="profile-hero-card">
+      <div class="hero-left">
+        <div class="hero-avatar">{{ getInitials(customer360.profile.displayName) }}</div>
+        <div class="hero-info">
+          <div class="hero-title-row">
+            <h1 class="hero-name">{{ customer360.profile.displayName }}</h1>
+            <span class="status-badge status-{{ customer360.profile.status.toLowerCase() }}">
+              {{ customer360.profile.status }}
+            </span>
+          </div>
+          <div class="hero-meta">
+            <span class="meta-item">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+              ID: <strong>{{ customer360.profile.customerNumber }}</strong>
+            </span>
+            <span class="meta-item">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              {{ customer360.profile.branchName || 'Main Facility' }}
+            </span>
+            <span class="meta-item">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              Joined {{ customer360.profile.createdAt | date:'mediumDate' }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="hero-actions">
+        <button type="button" class="btn btn-secondary" (click)="isEditModalOpen = true">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+          <span>Edit</span>
+        </button>
+        <button *ngIf="customer360.profile.status === 'ACTIVE'" type="button" class="btn btn-warning" (click)="updateStatus('SUSPENDED')">
+          <span>Suspend</span>
+        </button>
+        <button *ngIf="customer360.profile.status === 'SUSPENDED'" type="button" class="btn btn-success" (click)="updateStatus('ACTIVE')">
+          <span>Activate</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <div class="tabs-bar">
+      <button type="button" class="tab-btn" [class.active]="activeTab === 'overview'" (click)="activeTab = 'overview'">Overview & Demographics</button>
+      <button type="button" class="tab-btn" [class.active]="activeTab === 'qr'" (click)="activeTab = 'qr'">Digital QR Passport</button>
+      <button type="button" class="tab-btn" [class.active]="activeTab === 'subscriptions'" (click)="activeTab = 'subscriptions'">Subscriptions & Plans</button>
+      <button type="button" class="tab-btn" [class.active]="activeTab === 'invoices'" (click)="activeTab = 'invoices'">Billing & Invoices</button>
+      <button type="button" class="tab-btn" [class.active]="activeTab === 'attendance'" (click)="activeTab = 'attendance'">Attendance History</button>
+    </div>
+
+    <!-- Tab 1: Overview -->
+    <div *ngIf="activeTab === 'overview'" class="tab-content grid-2">
+      <!-- Contact & Personal Details Card -->
+      <div class="content-card">
+        <h3 class="card-title">Contact & Personal Details</h3>
+        <dl class="details-list">
+          <div class="detail-row">
+            <dt>Email</dt>
+            <dd>{{ customer360.profile.email || 'Not provided' }}</dd>
+          </div>
+          <div class="detail-row">
+            <dt>Phone</dt>
+            <dd>{{ customer360.profile.phone || 'Not provided' }}</dd>
+          </div>
+          <div class="detail-row">
+            <dt>Gender</dt>
+            <dd>{{ customer360.profile.gender || 'Not specified' }}</dd>
+          </div>
+          <div class="detail-row">
+            <dt>Date of Birth</dt>
+            <dd>{{ customer360.profile.dateOfBirth ? (customer360.profile.dateOfBirth | date:'longDate') : 'Not specified' }}</dd>
+          </div>
+          <div class="detail-row">
+            <dt>Emergency Contact</dt>
+            <dd>{{ customer360.profile.emergencyContactName ? customer360.profile.emergencyContactName + ' (' + customer360.profile.emergencyContactPhone + ')' : 'None on file' }}</dd>
+          </div>
+        </dl>
+      </div>
+
+      <!-- Timeline Card -->
+      <div class="content-card">
+        <h3 class="card-title">Activity Timeline</h3>
+        <div class="timeline-wrap">
+          <div *ngFor="let event of customer360.timeline" class="timeline-item">
+            <div class="timeline-dot"></div>
+            <div class="timeline-body">
+              <div class="timeline-header">
+                <span class="timeline-title">{{ event.title }}</span>
+                <span class="timeline-time">{{ event.timestamp | date:'short' }}</span>
+              </div>
+              <p class="timeline-desc">{{ event.description }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab 2: QR Passport -->
+    <div *ngIf="activeTab === 'qr'" class="tab-content qr-tab">
+      <div class="qr-passport-card">
+        <div class="qr-header">
+          <div class="qr-logo">MATRIXOVA PASS</div>
+          <span class="status-badge" [class.status-active]="customer360.qrCredential.valid" [class.status-suspended]="!customer360.qrCredential.valid">
+            {{ customer360.qrCredential.valid ? 'VALID PASS' : 'INVALID / SUSPENDED' }}
+          </span>
+        </div>
+
+        <div class="qr-code-box">
+          <div class="qr-pattern">
+            <!-- Dynamic Vector QR Graphic -->
+            <svg width="180" height="180" viewBox="0 0 100 100" fill="currentColor">
+              <rect x="10" y="10" width="25" height="25" fill="var(--primary)" rx="4"/>
+              <rect x="15" y="15" width="15" height="15" fill="var(--surface)"/>
+              <rect x="18" y="18" width="9" height="9" fill="var(--primary)"/>
+
+              <rect x="65" y="10" width="25" height="25" fill="var(--primary)" rx="4"/>
+              <rect x="70" y="15" width="15" height="15" fill="var(--surface)"/>
+              <rect x="73" y="18" width="9" height="9" fill="var(--primary)"/>
+
+              <rect x="10" y="65" width="25" height="25" fill="var(--primary)" rx="4"/>
+              <rect x="15" y="70" width="15" height="15" fill="var(--surface)"/>
+              <rect x="18" y="73" width="9" height="9" fill="var(--primary)"/>
+
+              <rect x="42" y="15" width="8" height="8" fill="var(--text)"/>
+              <rect x="42" y="30" width="8" height="8" fill="var(--text)"/>
+              <rect x="42" y="45" width="15" height="8" fill="var(--text)"/>
+              <rect x="65" y="45" width="8" height="15" fill="var(--text)"/>
+              <rect x="42" y="65" width="8" height="18" fill="var(--text)"/>
+              <rect x="60" y="65" width="18" height="8" fill="var(--text)"/>
+              <rect x="75" y="75" width="15" height="15" fill="var(--primary)" rx="2"/>
+            </svg>
+          </div>
+          <div class="qr-token-text">{{ customer360.qrCredential.qrToken }}</div>
+        </div>
+
+        <div class="qr-footer">
+          <p class="qr-instruction">Scan at entrance turnstile or front desk terminal for immediate check-in verification.</p>
+          <button type="button" class="btn btn-secondary" (click)="rotateQr()" [disabled]="isRotatingQr">
+            <span *ngIf="isRotatingQr" class="spinner"></span>
+            <svg *ngIf="!isRotatingQr" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><polyline points="1 20 1 14 7 14"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+            <span>Rotate / Regenerate QR Credential</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Future Tabs Placeholder -->
+    <div *ngIf="activeTab === 'subscriptions' || activeTab === 'invoices' || activeTab === 'attendance'" class="tab-content">
+      <div class="content-card empty-tab-card">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <h4>Domain Module Integration</h4>
+        <p>This section is scheduled for activation in Phase 4 (Subscriptions), Phase 5 (Billing), and Phase 7 (Attendance).</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Edit Modal -->
+  <app-customer-modal
+    *ngIf="isEditModalOpen && customer360"
+    [customerToEdit]="customer360.profile"
+    (close)="isEditModalOpen = false"
+    (saved)="onCustomerSaved()"
+  ></app-customer-modal>
+</div>

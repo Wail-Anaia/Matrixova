@@ -1,0 +1,165 @@
+<div class="customers-page" (click)="closeActionMenu()">
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="page-title-wrap">
+      <div class="badge-pill">CRM Core</div>
+      <h1 class="page-title">Member Directory</h1>
+      <p class="page-description">Search, monitor, and manage membership profiles and digital access credentials.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-primary" (click)="openCreateModal()">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>New Member</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Search & Filter Controls -->
+  <div class="filter-card">
+    <div class="search-input-wrap">
+      <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input
+        type="text"
+        class="search-input"
+        placeholder="Search by member name, ID (MTR-000001), email, or phone..."
+        [(ngModel)]="searchQuery"
+        (ngModelChange)="onSearchChange($event)"
+      />
+      <button *ngIf="searchQuery" class="clear-search" (click)="searchQuery=''; onSearchChange('')">&times;</button>
+    </div>
+
+    <div class="filter-pills">
+      <button type="button" class="pill" [class.active]="selectedStatus === ''" (click)="onStatusFilter('')">All Members</button>
+      <button type="button" class="pill" [class.active]="selectedStatus === 'ACTIVE'" (click)="onStatusFilter('ACTIVE')">Active</button>
+      <button type="button" class="pill" [class.active]="selectedStatus === 'SUSPENDED'" (click)="onStatusFilter('SUSPENDED')">Suspended</button>
+      <button type="button" class="pill" [class.active]="selectedStatus === 'INACTIVE'" (click)="onStatusFilter('INACTIVE')">Inactive</button>
+      <button type="button" class="pill" [class.active]="selectedStatus === 'ARCHIVED'" (click)="onStatusFilter('ARCHIVED')">Archived</button>
+    </div>
+  </div>
+
+  <!-- Error Banner -->
+  <div *ngIf="errorMessage" class="alert-error">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span>{{ errorMessage }}</span>
+    <button class="btn-retry" (click)="loadCustomers()">Retry</button>
+  </div>
+
+  <!-- Members Table Card -->
+  <div class="table-card">
+    <!-- Skeleton Loading State -->
+    <div *ngIf="isLoading" class="skeleton-table">
+      <div *ngFor="let row of [1,2,3,4,5,6]" class="skeleton-row">
+        <div class="skeleton-cell avatar"></div>
+        <div class="skeleton-cell text w-20"></div>
+        <div class="skeleton-cell text w-30"></div>
+        <div class="skeleton-cell text w-20"></div>
+        <div class="skeleton-cell badge"></div>
+      </div>
+    </div>
+
+    <!-- Empty State -->
+    <div *ngIf="!isLoading && customers.length === 0" class="empty-state">
+      <div class="empty-icon-wrap">
+        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </div>
+      <h3 class="empty-title">No members found</h3>
+      <p class="empty-desc">
+        {{ searchQuery || selectedStatus ? 'No customer matches your search criteria.' : 'Start by registering your first member.' }}
+      </p>
+      <button *ngIf="!searchQuery && !selectedStatus" class="btn btn-primary" (click)="openCreateModal()">Register Member</button>
+    </div>
+
+    <!-- Data Table -->
+    <table *ngIf="!isLoading && customers.length > 0" class="data-table">
+      <thead>
+        <tr>
+          <th>Member</th>
+          <th>Customer ID</th>
+          <th>Contact</th>
+          <th>Status</th>
+          <th>Joined</th>
+          <th class="text-end">Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let customer of customers" (click)="view360(customer.id)" class="clickable-row">
+          <td>
+            <div class="user-cell">
+              <div class="avatar-circle">{{ getInitials(customer.displayName) }}</div>
+              <div class="user-info">
+                <span class="user-name">{{ customer.displayName }}</span>
+                <span class="user-branch">{{ customer.branchName || 'Main Facility' }}</span>
+              </div>
+            </div>
+          </td>
+          <td>
+            <span class="id-badge">{{ customer.customerNumber }}</span>
+          </td>
+          <td>
+            <div class="contact-cell">
+              <span class="contact-email">{{ customer.email || '—' }}</span>
+              <span class="contact-phone">{{ customer.phone || '—' }}</span>
+            </div>
+          </td>
+          <td>
+            <span class="status-badge status-{{ customer.status.toLowerCase() }}">
+              {{ customer.status }}
+            </span>
+          </td>
+          <td>
+            <span class="date-cell">{{ customer.createdAt | date:'MMM d, y' }}</span>
+          </td>
+          <td class="text-end">
+            <div class="action-dropdown-wrap">
+              <button type="button" class="btn-icon" (click)="toggleActionMenu(customer.id, $event)" title="Options">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>
+              </button>
+
+              <div *ngIf="activeActionMenuId === customer.id" class="dropdown-menu">
+                <button type="button" class="dropdown-item" (click)="view360(customer.id)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+                  <span>Customer 360 View</span>
+                </button>
+                <button type="button" class="dropdown-item" (click)="openEditModal(customer, $event)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                  <span>Edit Profile</span>
+                </button>
+                <div class="dropdown-divider"></div>
+                <button *ngIf="customer.status !== 'ACTIVE'" type="button" class="dropdown-item" (click)="changeStatus(customer, 'ACTIVE', $event)">
+                  <span class="status-dot green"></span>
+                  <span>Set Active</span>
+                </button>
+                <button *ngIf="customer.status !== 'SUSPENDED'" type="button" class="dropdown-item" (click)="changeStatus(customer, 'SUSPENDED', $event)">
+                  <span class="status-dot yellow"></span>
+                  <span>Suspend Access</span>
+                </button>
+                <button *ngIf="customer.status !== 'ARCHIVED'" type="button" class="dropdown-item danger" (click)="archiveCustomer(customer, $event)">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                  <span>Archive Member</span>
+                </button>
+              </div>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+
+    <!-- Pagination Footer -->
+    <div *ngIf="!isLoading && customers.length > 0" class="pagination-footer">
+      <span class="pagination-info">Showing {{ currentPage * pageSize + 1 }} - {{ (currentPage + 1) * pageSize > totalElements ? totalElements : (currentPage + 1) * pageSize }} of {{ totalElements }} members</span>
+      <div class="pagination-controls">
+        <button type="button" class="btn-page" [disabled]="currentPage === 0" (click)="goToPage(currentPage - 1)">Previous</button>
+        <span class="page-current">Page {{ currentPage + 1 }} of {{ totalPages }}</span>
+        <button type="button" class="btn-page" [disabled]="currentPage >= totalPages - 1" (click)="goToPage(currentPage + 1)">Next</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create / Edit Modal -->
+  <app-customer-modal
+    *ngIf="isModalOpen"
+    [customerToEdit]="selectedCustomerToEdit"
+    (close)="isModalOpen = false"
+    (saved)="onCustomerSaved()"
+  ></app-customer-modal>
+</div>

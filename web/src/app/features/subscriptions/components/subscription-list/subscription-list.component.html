@@ -1,0 +1,144 @@
+<div class="subscriptions-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <h1 class="page-title">Subscriptions</h1>
+      <p class="page-subtitle">Manage customer membership lifecycles, freeze periods, auto-renewals, and terms</p>
+    </div>
+    <button class="btn-primary" (click)="openCreateModal()">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span>New Subscription</span>
+    </button>
+  </div>
+
+  <!-- Search & Filter Bar -->
+  <div class="filter-bar">
+    <div class="search-box">
+      <svg class="search-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input
+        type="text"
+        [(ngModel)]="searchQuery"
+        (ngModelChange)="onSearchChange()"
+        placeholder="Search by subscription number (e.g. SUB-000001)..."
+        class="search-input"
+      />
+    </div>
+
+    <div class="status-pills">
+      @for (filter of statusFilters; track filter.value) {
+        <button
+          type="button"
+          class="pill-btn"
+          [class.active]="selectedStatus === filter.value"
+          (click)="onStatusFilterChange(filter.value)"
+        >
+          {{ filter.label }}
+        </button>
+      }
+    </div>
+  </div>
+
+  <!-- Table View -->
+  <div class="table-card">
+    @if (isLoading()) {
+      <div class="skeleton-table">
+        <div class="skeleton-row header"></div>
+        <div class="skeleton-row"></div>
+        <div class="skeleton-row"></div>
+        <div class="skeleton-row"></div>
+        <div class="skeleton-row"></div>
+      </div>
+    } @else if (subscriptions().length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        </div>
+        <h3>No subscriptions found</h3>
+        <p>Try refining your search query or clear the active status filter.</p>
+      </div>
+    } @else {
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Subscription #</th>
+            <th>Member</th>
+            <th>Plan</th>
+            <th>Status</th>
+            <th>Start Date</th>
+            <th>End Date</th>
+            <th>Price</th>
+            <th>Freezes Used</th>
+            <th class="text-right">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (sub of subscriptions(); track sub.id) {
+            <tr [routerLink]="['/subscriptions', sub.id]" class="clickable-row">
+              <td>
+                <span class="sub-number">{{ sub.subscriptionNumber }}</span>
+              </td>
+              <td>
+                <div class="member-cell">
+                  <span class="member-name">{{ sub.customerName }}</span>
+                  <span class="member-number">{{ sub.customerNumber }}</span>
+                </div>
+              </td>
+              <td>
+                <span class="plan-tag">{{ sub.planName }}</span>
+              </td>
+              <td>
+                <span class="status-badge" [class]="sub.status | lowercase">
+                  {{ sub.status }}
+                </span>
+              </td>
+              <td>{{ sub.startDate }}</td>
+              <td>{{ sub.endDate }}</td>
+              <td>
+                <strong>{{ sub.price | currency:sub.currency:'symbol':'1.2-2' }}</strong>
+              </td>
+              <td>
+                <span class="freeze-tag">{{ sub.freezeCountUsed }} freeze(s) / {{ sub.freezeDaysUsed }}d</span>
+              </td>
+              <td class="text-right" (click)="$event.stopPropagation()">
+                <a [routerLink]="['/subscriptions', sub.id]" class="btn-link">View Details →</a>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+
+      <!-- Pagination -->
+      @if (totalPages() > 1) {
+        <div class="pagination-bar">
+          <span class="page-info">
+            Showing Page {{ currentPage() + 1 }} of {{ totalPages() }} ({{ totalElements() }} total subscriptions)
+          </span>
+          <div class="page-controls">
+            <button
+              class="page-btn"
+              [disabled]="currentPage() === 0"
+              (click)="goToPage(currentPage() - 1)"
+            >
+              Previous
+            </button>
+            <button
+              class="page-btn"
+              [disabled]="currentPage() >= totalPages() - 1"
+              (click)="goToPage(currentPage() + 1)"
+            >
+              Next
+            </button>
+          </div>
+        </div>
+      }
+    }
+  </div>
+
+  <!-- Subscription Modal -->
+  @if (isCreateModalOpen()) {
+    <app-subscription-modal
+      (close)="closeCreateModal()"
+      (created)="onSubscriptionCreated()"
+    ></app-subscription-modal>
+  }
+</div>

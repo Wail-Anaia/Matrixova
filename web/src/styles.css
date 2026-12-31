@@ -1,0 +1,92 @@
+/* Matrixova Design System Tokens & Base Styles */
+:root {
+  /* Color Palette - Obsidian & Slate */
+  --mx-bg-canvas: #090d16;
+  --mx-bg-surface: #111827;
+  --mx-bg-surface-elevated: #1e293b;
+  --mx-bg-glass: rgba(17, 24, 39, 0.75);
+
+  /* Borders & Dividers */
+  --mx-border-subtle: rgba(255, 255, 255, 0.08);
+  --mx-border-focus: rgba(99, 102, 241, 0.5);
+
+  /* Text & Contrast */
+  --mx-text-primary: #f8fafc;
+  --mx-text-secondary: #94a3b8;
+  --mx-text-muted: #64748b;
+
+  /* Accent Brand Colors */
+  --mx-brand-primary: #6366f1;
+  --mx-brand-hover: #4f46e5;
+  --mx-brand-subtle: rgba(99, 102, 241, 0.15);
+
+  /* Status Colors */
+  --mx-status-success: #10b981;
+  --mx-status-success-bg: rgba(16, 185, 129, 0.12);
+  --mx-status-warning: #f59e0b;
+  --mx-status-warning-bg: rgba(245, 158, 11, 0.12);
+  --mx-status-danger: #ef4444;
+  --mx-status-danger-bg: rgba(239, 68, 68, 0.12);
+  --mx-status-info: #0ea5e9;
+  --mx-status-info-bg: rgba(14, 165, 233, 0.12);
+
+  /* Typography */
+  --mx-font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --mx-font-display: 'Outfit', var(--mx-font-sans);
+  --mx-font-mono: 'JetBrains Mono', monospace;
+
+  /* Radii & Shadows */
+  --mx-radius-sm: 6px;
+  --mx-radius-md: 10px;
+  --mx-radius-lg: 16px;
+  --mx-radius-full: 9999px;
+
+  --mx-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+  --mx-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.4), 0 2px 4px -2px rgba(0, 0, 0, 0.4);
+  --mx-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.5), 0 4px 6px -4px rgba(0, 0, 0, 0.5);
+  --mx-shadow-glow: 0 0 20px rgba(99, 102, 241, 0.25);
+}
+
+/* Light Theme Alternative */
+.matrixova-theme-light {
+  --mx-bg-canvas: #f8fafc;
+  --mx-bg-surface: #ffffff;
+  --mx-bg-surface-elevated: #f1f5f9;
+  --mx-bg-glass: rgba(255, 255, 255, 0.85);
+
+  --mx-border-subtle: rgba(0, 0, 0, 0.08);
+  --mx-border-focus: rgba(99, 102, 241, 0.5);
+
+  --mx-text-primary: #0f172a;
+  --mx-text-secondary: #475569;
+  --mx-text-muted: #94a3b8;
+
+  --mx-shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+  --mx-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
+  --mx-shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.05);
+}
+
+/* Reset & Base */
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: var(--mx-font-sans);
+  background-color: var(--mx-bg-canvas);
+  color: var(--mx-text-primary);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* RTL / LTR Helpers */
+[dir="rtl"] {
+  text-align: right;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}

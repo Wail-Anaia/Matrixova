@@ -1,0 +1,190 @@
+<div class="page-container">
+  <!-- Header -->
+  <div class="page-header">
+    <div class="header-titles">
+      <div class="breadcrumb">
+        <a routerLink="/invoices" class="back-link">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+          <span>Invoices</span>
+        </a>
+      </div>
+      <h1 class="page-title">Automated Billing & Dunning</h1>
+      <p class="page-subtitle">Manage recurring billing cycles, automated scheduler execution runs, and dunning retry queues</p>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn btn-primary" (click)="triggerManualRun()" [disabled]="isTriggering()">
+        @if (isTriggering()) {
+          <span class="spinner-inline"></span> Running Cycle...
+        } @else {
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          <span>Trigger Billing Cycle</span>
+        }
+      </button>
+    </div>
+  </div>
+
+  @if (successMessage()) {
+    <div class="alert-success">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      <span>{{ successMessage() }}</span>
+    </div>
+  }
+
+  @if (errorMessage()) {
+    <div class="alert-danger">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      <span>{{ errorMessage() }}</span>
+    </div>
+  }
+
+  <!-- Tab Selector -->
+  <div class="tabs-bar">
+    <button class="tab-btn" [class.active]="activeTab() === 'runs'" (click)="setTab('runs')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      <span>Recurring Execution Runs</span>
+    </button>
+    <button class="tab-btn" [class.active]="activeTab() === 'dunning'" (click)="setTab('dunning')">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span>Dunning & Grace Period Queue</span>
+    </button>
+  </div>
+
+  <!-- Tab 1: Execution Runs -->
+  @if (activeTab() === 'runs') {
+    <div class="table-card">
+      @if (isLoading()) {
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <p>Loading execution history...</p>
+        </div>
+      } @else if (runs().length === 0) {
+        <div class="empty-state">
+          <div class="empty-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          </div>
+          <h3 class="empty-title">No billing runs recorded</h3>
+          <p class="empty-sub">Scheduled recurring runs execute daily at 01:00 UTC, or you can trigger an immediate cycle above.</p>
+        </div>
+      } @else {
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Target Date</th>
+                <th>Type</th>
+                <th>Status</th>
+                <th class="text-center">Processed</th>
+                <th class="text-center">Invoices</th>
+                <th class="text-center">Paid</th>
+                <th class="text-center">Failed</th>
+                <th class="text-right">Revenue</th>
+                <th>Started At</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (run of runs(); track run.id) {
+                <tr>
+                  <td class="font-bold text-primary">{{ run.targetDate | date:'mediumDate' }}</td>
+                  <td>
+                    <span class="badge-sub">{{ run.runType }}</span>
+                  </td>
+                  <td>
+                    <span class="status-badge" [attr.data-status]="run.status">{{ run.status }}</span>
+                  </td>
+                  <td class="text-center">{{ run.subscriptionsProcessed }}</td>
+                  <td class="text-center font-bold">{{ run.invoicesCreated }}</td>
+                  <td class="text-center text-success font-bold">{{ run.paymentsCollected }}</td>
+                  <td class="text-center" [class.text-danger]="run.paymentsFailed > 0">{{ run.paymentsFailed }}</td>
+                  <td class="text-right text-success font-bold">{{ run.totalAmountCollected | number:'1.2-2' }}</td>
+                  <td class="text-muted">{{ run.startedAt | date:'short' }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- Tab 2: Dunning Queue -->
+  @if (activeTab() === 'dunning') {
+    <div class="controls-card">
+      <div class="filter-pills">
+        @for (filter of dunningFilters; track filter.value) {
+          <button
+            type="button"
+            class="pill-btn"
+            [class.active]="selectedDunningStatus === filter.value"
+            (click)="onDunningStatusFilterChange(filter.value)"
+          >
+            {{ filter.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="table-card">
+      @if (isLoading()) {
+        <div class="loading-state">
+          <div class="spinner"></div>
+          <p>Loading dunning queue...</p>
+        </div>
+      } @else if (dunningCases().length === 0) {
+        <div class="empty-state">
+          <div class="empty-icon">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+          </div>
+          <h3 class="empty-title">No active dunning cases</h3>
+          <p class="empty-sub">All recurring renewals are up-to-date with 0 outstanding dunning recoveries.</p>
+        </div>
+      } @else {
+        <div class="table-responsive">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Member</th>
+                <th>Invoice #</th>
+                <th>Status</th>
+                <th class="text-center">Attempts</th>
+                <th>Next Retry</th>
+                <th>Grace Period Ends</th>
+                <th>Last Error</th>
+                <th class="text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (dCase of dunningCases(); track dCase.id) {
+                <tr>
+                  <td class="font-bold text-primary">{{ dCase.customerName }}</td>
+                  <td>
+                    <a [routerLink]="['/invoices', dCase.invoiceId]" class="table-link">{{ dCase.invoiceNumber }}</a>
+                  </td>
+                  <td>
+                    <span class="status-badge" [attr.data-status]="dCase.status">{{ dCase.status }}</span>
+                  </td>
+                  <td class="text-center font-bold">{{ dCase.attemptCount }} / {{ dCase.maxAttempts }}</td>
+                  <td class="text-muted">{{ dCase.nextRetryAt ? (dCase.nextRetryAt | date:'short') : 'N/A' }}</td>
+                  <td>{{ dCase.gracePeriodEndDate ? (dCase.gracePeriodEndDate | date:'mediumDate') : 'N/A' }}</td>
+                  <td class="error-cell" [title]="dCase.lastErrorMessage || ''">
+                    {{ dCase.lastErrorMessage || '—' }}
+                  </td>
+                  <td class="text-right">
+                    @if (dCase.status !== 'RESOLVED' && dCase.status !== 'CANCELLED') {
+                      <button class="btn-table-action" (click)="retryDunning(dCase, $event)">
+                        Retry Charge
+                      </button>
+                    } @else {
+                      <span class="text-muted">&bull;</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  }
+</div>
+

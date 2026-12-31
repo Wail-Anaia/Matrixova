@@ -1,0 +1,99 @@
+<div class="modal-backdrop" (click)="onCancel()">
+  <div class="modal-card" (click)="$event.stopPropagation()">
+    <div class="modal-header">
+      <div class="header-title-group">
+        <div class="modal-icon">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        </div>
+        <div>
+          <h2 class="modal-title">New Customer Subscription</h2>
+          <p class="modal-subtitle">Enroll customer into a membership plan with commercial terms snapshot</p>
+        </div>
+      </div>
+      <button class="btn-close" (click)="onCancel()" aria-label="Close modal">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+
+    <form [formGroup]="subscriptionForm" (ngSubmit)="onSubmit()" class="modal-body">
+      @if (errorMessage) {
+        <div class="alert-error">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span>{{ errorMessage }}</span>
+        </div>
+      }
+
+      <div class="form-grid">
+        <div class="form-group full-width">
+          <label class="form-label">Customer / Member *</label>
+          <select formControlName="customerId" class="form-select">
+            <option value="" disabled>Select a customer...</option>
+            @for (cust of customers; track cust.id) {
+              <option [value]="cust.id">{{ cust.displayName }} ({{ cust.customerNumber }})</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group full-width">
+          <label class="form-label">Membership Plan *</label>
+          <select formControlName="planId" class="form-select">
+            @for (p of plans; track p.id) {
+              <option [value]="p.id">{{ p.name }} — {{ p.price | currency:p.currency }} / {{ p.durationDays }} days</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Start Date *</label>
+          <input type="date" formControlName="startDate" class="form-input" />
+        </div>
+
+        <div class="form-group options-group">
+          <label class="checkbox-label">
+            <input type="checkbox" formControlName="autoRenew" />
+            <span>Enable Auto-Renewal</span>
+          </label>
+          <label class="checkbox-label">
+            <input type="checkbox" formControlName="immediateActivation" />
+            <span>Activate Immediately</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Plan Terms Preview -->
+      @if (selectedPlan) {
+        <div class="plan-preview-card">
+          <div class="preview-header">
+            <span class="preview-title">Commercial Snapshot Preview</span>
+            <span class="preview-price">{{ selectedPlan.price | currency:selectedPlan.currency }}</span>
+          </div>
+          <div class="preview-grid">
+            <div class="p-item">
+              <span class="p-label">Duration:</span>
+              <span class="p-val">{{ selectedPlan.durationDays }} days</span>
+            </div>
+            <div class="p-item">
+              <span class="p-label">Grace Period:</span>
+              <span class="p-val">{{ selectedPlan.gracePeriodDays }} days</span>
+            </div>
+            <div class="p-item">
+              <span class="p-label">Allowed Freezes:</span>
+              <span class="p-val">{{ selectedPlan.maxFreezesAllowed }} ({{ selectedPlan.maxFreezeDaysTotal }} days max)</span>
+            </div>
+          </div>
+        </div>
+      }
+
+      <div class="modal-footer">
+        <button type="button" class="btn-secondary" (click)="onCancel()" [disabled]="isSubmitting">Cancel</button>
+        <button type="submit" class="btn-primary" [disabled]="isSubmitting || isLoadingData">
+          @if (isSubmitting) {
+            <span class="spinner"></span> Creating...
+          } @else {
+            Subscribe Member
+          }
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

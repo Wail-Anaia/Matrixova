@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: matrixova-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-matrixova_db}
+      POSTGRES_USER: ${DB_USER:-matrixova_admin}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-matrixova_dev_secret_change_in_prod}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - matrixova_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-matrixova_admin} -d ${DB_NAME:-matrixova_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+volumes:
+  matrixova_pg_data:
+    driver: local

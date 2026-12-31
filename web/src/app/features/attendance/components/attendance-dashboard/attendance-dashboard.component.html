@@ -1,0 +1,343 @@
+<div class="attendance-container">
+  <!-- Top Header & Branch Selector -->
+  <div class="page-header">
+    <div class="header-title">
+      <h1>Attendance & Access Control</h1>
+      <p class="subtitle">Real-time member QR check-in, live facility occupancy, and access verification</p>
+    </div>
+
+    <!-- Branch Selector Dropdown -->
+    <div class="branch-selector-wrapper">
+      <label for="branchSelect" class="selector-label">Branch Facility</label>
+      <select 
+        id="branchSelect"
+        class="form-select"
+        [ngModel]="selectedBranchId()"
+        (ngModelChange)="onBranchChange($event)">
+        @for (branch of branches(); track branch.id) {
+          <option [value]="branch.id">{{ branch.name }} ({{ branch.code }})</option>
+        }
+      </select>
+    </div>
+  </div>
+
+  <!-- Key Metrics & Facility Occupancy Gauge -->
+  <div class="stats-grid">
+    <!-- Active Occupancy Card -->
+    <div class="stat-card" [class.alert]="occupancy()?.isCapacityExceeded">
+      <div class="stat-icon" [ngClass]="occupancy()?.isCapacityExceeded ? 'danger' : 'info'">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+      </div>
+      <div class="stat-info">
+        <span class="stat-label">Current Occupancy</span>
+        <div class="stat-value" [class.danger]="occupancy()?.isCapacityExceeded">
+          {{ occupancy()?.currentOccupancy || 0 }}
+          @if ((occupancy()?.capacity || 0) > 0) {
+            <span class="capacity-total">/ {{ occupancy()?.capacity }}</span>
+          }
+        </div>
+        @if ((occupancy()?.capacity || 0) > 0) {
+          <div class="occupancy-progress">
+            <div 
+              class="progress-fill" 
+              [style.width.%]="occupancy()?.occupancyRatePercentage"
+              [ngClass]="{
+                'green': (occupancy()?.occupancyRatePercentage || 0) < 75,
+                'yellow': (occupancy()?.occupancyRatePercentage || 0) >= 75 && (occupancy()?.occupancyRatePercentage || 0) < 100,
+                'red': (occupancy()?.occupancyRatePercentage || 0) >= 100
+              }"></div>
+          </div>
+        }
+      </div>
+    </div>
+
+    <!-- Capacity Status Card -->
+    <div class="stat-card">
+      <div class="stat-icon" [ngClass]="occupancy()?.isCapacityExceeded ? 'danger' : 'success'">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+      </div>
+      <div class="stat-info">
+        <span class="stat-label">Capacity Status</span>
+        <div class="stat-value" [ngClass]="occupancy()?.isCapacityExceeded ? 'danger' : 'success'">
+          {{ occupancy()?.isCapacityExceeded ? 'CAPACITY EXCEEDED' : 'ADMISSIONS OPEN' }}
+        </div>
+        <span class="stat-sub">
+          {{ occupancy()?.occupancyRatePercentage || 0 }}% load capacity
+        </span>
+      </div>
+    </div>
+
+    <!-- Active Now Count -->
+    <div class="stat-card">
+      <div class="stat-icon info">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+      </div>
+      <div class="stat-info">
+        <span class="stat-label">Active On-Premises</span>
+        <div class="stat-value">{{ liveAttendees().length }}</div>
+        <span class="stat-sub">Members currently inside</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- QR Check-in Terminal -->
+  <div class="scanner-card">
+    <div class="scanner-header">
+      <div class="scanner-badge">
+        <span class="pulse-dot"></span>
+        <span>FAST OPERATOR SCANNER</span>
+      </div>
+      <span class="scanner-hint">Scan member QR token or enter opaque barcode</span>
+    </div>
+
+    <form (ngSubmit)="onQrSubmit()" class="scanner-form">
+      <div class="input-wrapper">
+        <svg class="qr-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <input 
+          type="text" 
+          class="qr-input" 
+          placeholder="Scan member QR token (e.g. QR_...) and press Enter"
+          [ngModel]="qrInput()"
+          (ngModelChange)="qrInput.set($event)"
+          name="qrToken"
+          autocomplete="off"
+          autofocus />
+      </div>
+      <button type="submit" class="btn btn-primary" [disabled]="isScanning() || !qrInput().trim()">
+        @if (isScanning()) {
+          <span class="spinner-sm"></span>
+        }
+        <span>{{ isScanning() ? 'Verifying...' : 'Validate Access' }}</span>
+      </button>
+    </form>
+
+    @if (errorMessage()) {
+      <div class="scan-error-alert">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <span>{{ errorMessage() }}</span>
+      </div>
+    }
+  </div>
+
+  <!-- Real-time Scan Result Banner -->
+  @if (lastScanResult(); as res) {
+    <div class="result-banner" [ngClass]="res.status.toLowerCase()">
+      <div class="result-header">
+        <div class="result-status-tag" [ngClass]="res.status.toLowerCase()">
+          @if (res.status === 'APPROVED') {
+            <span>ACCESS GRANTED</span>
+          } @else if (res.status === 'REJECTED') {
+            <span>ACCESS DENIED</span>
+          } @else if (res.status === 'OVER_CAPACITY') {
+            <span>CAPACITY EXCEEDED</span>
+          }
+        </div>
+        <button type="button" class="dismiss-btn" (click)="dismissScanResult()">&times;</button>
+      </div>
+
+      <div class="result-content">
+        <div class="result-member">
+          <div class="member-avatar">
+            @if (res.customerPhotoUrl) {
+              <img [src]="res.customerPhotoUrl" alt="Member Photo" />
+            } @else {
+              <span>{{ (res.customerName || 'M').charAt(0) }}</span>
+            }
+          </div>
+          <div class="member-meta">
+            <h3 class="member-name">{{ res.customerName || 'Unknown Member' }}</h3>
+            <span class="member-number">{{ res.customerNumber || 'N/A' }}</span>
+          </div>
+        </div>
+
+        <div class="result-details">
+          @if (res.planName) {
+            <div class="detail-item">
+              <span class="detail-label">Subscription Plan</span>
+              <span class="detail-value highlight">{{ res.planName }}</span>
+            </div>
+          }
+          @if (res.rejectionReason) {
+            <div class="detail-item">
+              <span class="detail-label">Denial Reason</span>
+              <span class="detail-value danger">{{ res.rejectionReason }}</span>
+            </div>
+          }
+          <div class="detail-item">
+            <span class="detail-label">Scanned At</span>
+            <span class="detail-value font-mono">{{ res.checkInTime | date:'mediumTime' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Navigation Tabs -->
+  <div class="tab-nav">
+    <button 
+      type="button" 
+      class="tab-btn" 
+      [class.active]="activeTab() === 'live'"
+      (click)="switchTab('live')">
+      <span>Live On-Premises</span>
+      <span class="badge-count">{{ liveAttendees().length }}</span>
+    </button>
+    <button 
+      type="button" 
+      class="tab-btn" 
+      [class.active]="activeTab() === 'history'"
+      (click)="switchTab('history')">
+      <span>Attendance History</span>
+    </button>
+  </div>
+
+  <!-- Tab 1: Live Attendees -->
+  @if (activeTab() === 'live') {
+    <div class="section-content">
+      <div class="table-responsive">
+        <table class="matrix-table">
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Member #</th>
+              <th>Active Plan</th>
+              <th>Checked In At</th>
+              <th class="text-right">Action</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of liveAttendees(); track item.id) {
+              <tr>
+                <td>
+                  <div class="member-cell">
+                    <div class="avatar-sm">{{ (item.customerName || 'M').charAt(0) }}</div>
+                    <span class="font-bold">{{ item.customerName }}</span>
+                  </div>
+                </td>
+                <td class="font-mono text-muted">{{ item.customerNumber }}</td>
+                <td>
+                  <span class="tag-badge auto">{{ item.planName || 'Active Membership' }}</span>
+                </td>
+                <td class="font-mono">{{ item.checkInTime | date:'shortTime' }}</td>
+                <td class="text-right">
+                  <button type="button" class="btn btn-sm btn-secondary" (click)="checkOut(item.id)">
+                    Check Out
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        @if (liveAttendees().length === 0) {
+          <div class="empty-state">
+            <div class="empty-icon">📍</div>
+            <p>No members currently checked in at this facility</p>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <!-- Tab 2: Attendance History -->
+  @if (activeTab() === 'history') {
+    <div class="section-content">
+      <div class="filter-bar">
+        <button 
+          type="button" 
+          class="filter-pill" 
+          [class.active]="selectedStatusFilter() === ''"
+          (click)="filterByStatus('')">
+          All
+        </button>
+        <button 
+          type="button" 
+          class="filter-pill" 
+          [class.active]="selectedStatusFilter() === 'APPROVED'"
+          (click)="filterByStatus('APPROVED')">
+          Approved
+        </button>
+        <button 
+          type="button" 
+          class="filter-pill" 
+          [class.active]="selectedStatusFilter() === 'REJECTED'"
+          (click)="filterByStatus('REJECTED')">
+          Rejected
+        </button>
+        <button 
+          type="button" 
+          class="filter-pill" 
+          [class.active]="selectedStatusFilter() === 'OVER_CAPACITY'"
+          (click)="filterByStatus('OVER_CAPACITY')">
+          Over Capacity
+        </button>
+      </div>
+
+      <div class="table-responsive">
+        <table class="matrix-table">
+          <thead>
+            <tr>
+              <th>Member</th>
+              <th>Facility</th>
+              <th>Status</th>
+              <th>Check-in</th>
+              <th>Check-out</th>
+              <th>Method</th>
+              <th>Note / Reason</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of historyItems(); track item.id) {
+              <tr>
+                <td class="font-bold">{{ item.customerName || item.customerNumber || 'Anonymous' }}</td>
+                <td>{{ item.branchName || 'Main' }}</td>
+                <td>
+                  <span class="status-badge" [ngClass]="item.status.toLowerCase()">
+                    {{ item.status }}
+                  </span>
+                </td>
+                <td class="font-mono">{{ item.checkInTime | date:'short' }}</td>
+                <td class="font-mono">{{ item.checkOutTime ? (item.checkOutTime | date:'short') : 'Active' }}</td>
+                <td>
+                  <span class="tag-badge" [ngClass]="item.method === 'QR_CODE' ? 'auto' : 'manual'">
+                    {{ item.method }}
+                  </span>
+                </td>
+                <td class="text-muted text-sm">{{ item.rejectionReason || '—' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        @if (historyItems().length === 0 && !isLoading()) {
+          <div class="empty-state">
+            <p>No historical attendance records matching filter criteria</p>
+          </div>
+        }
+
+        <!-- Pagination Controls -->
+        @if (historyTotalPages() > 1) {
+          <div class="pagination-bar">
+            <span class="pagination-info">Page {{ historyPage() + 1 }} of {{ historyTotalPages() }} ({{ historyTotalElements() }} total)</span>
+            <div class="pagination-controls">
+              <button 
+                type="button" 
+                class="btn btn-sm btn-secondary" 
+                [disabled]="historyPage() === 0"
+                (click)="loadHistory(historyPage() - 1)">
+                Previous
+              </button>
+              <button 
+                type="button" 
+                class="btn btn-sm btn-secondary" 
+                [disabled]="historyPage() >= historyTotalPages() - 1"
+                (click)="loadHistory(historyPage() + 1)">
+                Next
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+    </div>
+  }
+</div>
